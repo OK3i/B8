@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Цифровой город B8: тренажёр папок и файлов (3 класс)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #eef6ff 0%, #f5f3ff 50%, #ecfdf5 100%);
+      min-height: 100vh;
+    }
+
+    /* Плавные анимации для интерактивного дерева и робота */
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .bot-float {
+      animation: floatBot 3.2s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Линии связей в древовидной структуре */
+    .tree-branch {
+      position: relative;
+      padding-left: 1.5rem;
+    }
+    .tree-branch::before {
+      content: '';
+      position: absolute;
+      left: 0.65rem;
+      top: 0;
+      bottom: 0.75rem;
+      width: 2px;
+      background-color: #cbd5e1;
+      border-radius: 2px;
+    }
+    .tree-node-wrapper {
+      position: relative;
+    }
+    .tree-node-wrapper::before {
+      content: '';
+      position: absolute;
+      left: -0.85rem;
+      top: 1.25rem;
+      width: 0.85rem;
+      height: 2px;
+      background-color: #cbd5e1;
+    }
+
+    /* Скроллбар для панели элементов */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-900">
+  <!-- Основной контейнер приложения -->
+  <div id="app" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+    
+    <!-- ШАПКА РЕСУРСА -->
+    <header class="bg-white/95 backdrop-blur-md rounded-3xl shadow-md border border-indigo-100 p-4 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Логотип и название -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-indigo-200 shrink-0">
+            <!-- Иконка дерева папок -->
+            <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              <path d="M12 11v6"></path>
+              <path d="M9 14h6"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-indigo-100 text-indigo-700">
+                Цифровое образование • 3 класс
+              </span>
+              <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+                Учебник, стр. 9
+              </span>
+            </div>
+            <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+              Цифровой город B8: тренажёр папок и файлов
+            </h1>
+          </div>
+        </div>
+
+        <!-- Панель прогресса и кнопка отчёта -->
+        <div class="flex flex-wrap items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+          <div class="flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-amber-200">
+            <span class="text-xl" aria-hidden="true">⭐</span>
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500 uppercase leading-none">Звёзды</div>
+              <div id="total-stars-display" class="text-base sm:text-lg font-extrabold text-amber-600 leading-tight">0 / 15</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl shadow-sm border border-emerald-200">
+            <span class="text-xl" aria-hidden="true">🏆</span>
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500 uppercase leading-none">Этапы</div>
+              <div id="completed-stages-display" class="text-base sm:text-lg font-extrabold text-emerald-600 leading-tight">0 из 3</div>
+            </div>
+          </div>
+
+          <button
+            id="open-report-btn"
+            type="button"
+            class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:scale-95 text-white font-bold text-sm shadow-md shadow-indigo-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>Мой результат / Отчёт</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- НАВИГАЦИЯ ПО 3 РЕЖИМАМ -->
+      <nav aria-label="Этапы тренажёра" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 mt-5 pt-4 border-t border-slate-100">
+        <button
+          type="button"
+          data-tab="tab1"
+          class="tab-btn active-tab flex items-center justify-between p-3.5 rounded-2xl border-2 text-left transition cursor-pointer"
+        >
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center text-base shrink-0">1</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-slate-900">Анализ схемы</div>
+              <div class="text-xs text-slate-500">Задание № 4 • Дерево DIVERSE</div>
+            </div>
+          </div>
+          <span id="badge-tab1" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0/5 ⭐</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="tab2"
+          class="tab-btn flex items-center justify-between p-3.5 rounded-2xl border-2 text-left transition cursor-pointer"
+        >
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center text-base shrink-0">2</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-slate-900">Конструктор: Диск C:</div>
+              <div class="text-xs text-slate-500">Задание № 6а • CASA, FOTO, ŞCOALA</div>
+            </div>
+          </div>
+          <span id="badge-tab2" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0/5 ⭐</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="tab3"
+          class="tab-btn flex items-center justify-between p-3.5 rounded-2xl border-2 text-left transition cursor-pointer"
+        >
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center text-base shrink-0">3</span>
+            <div>
+              <div class="font-bold text-sm sm:text-base text-slate-900">Конструктор: Диск D:</div>
+              <div class="text-xs text-slate-500">Задание № 6б • 3 уровня папок</div>
+            </div>
+          </div>
+          <span id="badge-tab3" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">0/5 ⭐</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- БЛОК ПОМОЩНИКА РОБОТА B8 -->
+    <section aria-label="Помощник робот B8" class="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 rounded-3xl p-4 sm:p-5 text-white shadow-lg shadow-blue-200/60">
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <!-- SVG Иллюстрация Робота B8 -->
+        <div class="w-20 h-20 sm:w-24 sm:h-24 shrink-0 bg-white/15 backdrop-blur-sm rounded-2xl p-2 flex items-center justify-center border border-white/25 bot-float">
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-label="Робот B8">
+            <!-- Антенна -->
+            <line x1="60" y1="10" x2="60" y2="26" stroke="#fde047" stroke-width="5" stroke-linecap="round" />
+            <circle cx="60" cy="10" r="6" fill="#facc15" />
+            <!-- Уши -->
+            <rect x="16" y="46" width="10" height="22" rx="5" fill="#93c5fd" />
+            <rect x="94" y="46" width="10" height="22" rx="5" fill="#93c5fd" />
+            <!-- Голова -->
+            <rect x="24" y="26" width="72" height="56" rx="18" fill="#ffffff" stroke="#dbeafe" stroke-width="3" />
+            <!-- Экран лица -->
+            <rect x="33" y="36" width="54" height="32" rx="11" fill="#1e293b" />
+            <!-- Глаза -->
+            <circle cx="47" cy="50" r="6" fill="#38bdf8" />
+            <circle cx="49" cy="48" r="2" fill="#ffffff" />
+            <circle cx="73" cy="50" r="6" fill="#38bdf8" />
+            <circle cx="75" cy="48" r="2" fill="#ffffff" />
+            <!-- Улыбка -->
+            <path d="M 52 59 Q 60 65 68 59" stroke="#34d399" stroke-width="3.5" fill="none" stroke-linecap="round" />
+            <!-- Бейдж B8 на груди -->
+            <rect x="38" y="86" width="44" height="24" rx="10" fill="#e0f2fe" />
+            <text x="60" y="103" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="14" fill="#1d4ed8">B8</text>
+          </svg>
+        </div>
+
+        <!-- Речевое облачко -->
+        <div class="flex-1 bg-white text-slate-800 rounded-2xl p-4 shadow-inner relative w-full">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              Робот-проводник B8 говорит:
+            </span>
+            <button
+              id="speak-hint-btn"
+              type="button"
+              class="text-xs font-semibold text-slate-500 hover:text-indigo-600 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 transition cursor-pointer"
+              title="Показать случайную подсказку-правило"
+            >
+              💡 Правило из учебника
+            </button>
+          </div>
+          <p id="bot-message" class="text-sm sm:text-base font-medium text-slate-700 leading-relaxed">
+            Привет, юный исследователь! Я робот B8. Нажимай на любую папку или файл на схеме слева, чтобы увидеть её «родителя» и «детей» (вложенные элементы), а затем выполни 3 задания!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 1: АНАЛИЗ СХЕМЫ (ЗАДАНИЕ № 4, СТР. 9)                         -->
+    <!-- ===================================================================== -->
+    <main id="tab1-content" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Левая колонка: Интерактивное дерево DIVERSE -->
+      <section class="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-slate-200/80 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="text-2xl">🌳</span> Дерево папок <code class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded-lg text-base">DIVERSE</code>
+            </h2>
+            <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+              Кликай по узлам для подсветки связей
+            </span>
+          </div>
+
+          <!-- Легенда подсветки -->
+          <div class="flex flex-wrap gap-2 text-xs mb-4 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/70">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> Выбранный элемент
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Родительская папка
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Вложенные элементы
+            </span>
+          </div>
+
+          <!-- Контейнер интерактивного дерева -->
+          <div id="diverse-tree-container" class="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 overflow-x-auto">
+            <!-- Генерируется через JS -->
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>Подсказка: в каждом узле видно путь от главной папки.</span>
+          <button type="button" id="reset-highlight-btn" class="text-indigo-600 font-bold hover:underline cursor-pointer">
+            Сбросить выделение
+          </button>
+        </div>
+      </section>
+
+      <!-- Правая колонка: 3 интерактивных задания -->
+      <section class="lg:col-span-6 flex flex-col gap-4">
+        <!-- Вопрос 1 -->
+        <div class="bg-white rounded-3xl p-5 shadow-md border border-slate-200/80">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <h3 class="font-extrabold text-base sm:text-lg text-slate-900">
+              <span class="inline-block px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 mr-1.5">4а</span>
+              Сколько вложенных папок находится <u>непосредственно</u> в папке <code class="bg-amber-100 px-1.5 py-0.5 rounded text-amber-900">DIVERSE</code>?
+            </h3>
+            <span id="q1-status" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">1 ⭐</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 my-3" id="q1-options">
+            <button type="button" data-val="2" class="q1-choice py-3 px-4 rounded-2xl border-2 border-slate-200 font-extrabold text-lg text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/50 transition cursor-pointer">
+              2 папки
+            </button>
+            <button type="button" data-val="3" class="q1-choice py-3 px-4 rounded-2xl border-2 border-slate-200 font-extrabold text-lg text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/50 transition cursor-pointer">
+              3 папки
+            </button>
+            <button type="button" data-val="4" class="q1-choice py-3 px-4 rounded-2xl border-2 border-slate-200 font-extrabold text-lg text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/50 transition cursor-pointer">
+              4 папки
+            </button>
+          </div>
+
+          <div id="q1-feedback" class="hidden text-sm font-medium p-3 rounded-xl mt-2"></div>
+        </div>
+
+        <!-- Вопрос 2 -->
+        <div class="bg-white rounded-3xl p-5 shadow-md border border-slate-200/80">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <h3 class="font-extrabold text-base sm:text-lg text-slate-900">
+              <span class="inline-block px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 mr-1.5">4б</span>
+              Отметь галочками все подпапки первого уровня, которые лежат внутри папки <code class="bg-amber-100 px-1.5 py-0.5 rounded text-amber-900">FOTO</code>:
+            </h3>
+            <span id="q2-status" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">2 ⭐</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 my-3" id="q2-checkboxes">
+            <!-- Чекбоксы -->
+            <label class="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 cursor-pointer select-none transition">
+              <input type="checkbox" value="EXCURSIE" class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="font-bold text-sm text-slate-800">📁 EXCURSIE</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 cursor-pointer select-none transition">
+              <input type="checkbox" value="2019" class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="font-bold text-sm text-slate-800">📁 2019</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 cursor-pointer select-none transition">
+              <input type="checkbox" value="COLEGI" class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="font-bold text-sm text-slate-800">📁 COLEGI</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 cursor-pointer select-none transition">
+              <input type="checkbox" value="RO" class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="font-bold text-sm text-slate-800">📁 RO</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 cursor-pointer select-none transition">
+              <input type="checkbox" value="ŞCOALA" class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="font-bold text-sm text-slate-800">📁 ŞCOALA</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 cursor-pointer select-none transition">
+              <input type="checkbox" value="sonata.mp3" class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="font-bold text-sm text-slate-800">🎵 sonata.mp3</span>
+            </label>
+          </div>
+
+          <button type="button" id="check-q2-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition cursor-pointer">
+            Проверить выбор
+          </button>
+          <div id="q2-feedback" class="hidden text-sm font-medium p-3 rounded-xl mt-2.5"></div>
+        </div>
+
+        <!-- Вопрос 3 -->
+        <div class="bg-white rounded-3xl p-5 shadow-md border border-slate-200/80">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <h3 class="font-extrabold text-base sm:text-lg text-slate-900">
+              <span class="inline-block px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 mr-1.5">4в</span>
+              Восстанови пропущенные элементы схемы (выбери из списка):
+            </h3>
+            <span id="q3-status" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">2 ⭐</span>
+          </div>
+
+          <div class="space-y-2.5 my-3 text-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="font-semibold text-slate-700">1) Папка, в которой лежат подпапки <code class="bg-white px-1.5 py-0.5 rounded border">RO</code>, <code class="bg-white px-1.5 py-0.5 rounded border">ENG</code>, <code class="bg-white px-1.5 py-0.5 rounded border">ESP</code>:</span>
+              <select id="q3-slot1" class="p-2 rounded-xl border-2 border-slate-300 bg-white font-bold text-slate-800 focus:border-indigo-500 outline-none">
+                <option value="">— выбери —</option>
+                <option value="FILME">📁 FILME</option>
+                <option value="AUDIO">📁 AUDIO</option>
+                <option value="COLEGI">📁 COLEGI</option>
+                <option value="2020">📁 2020</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="font-semibold text-slate-700">2) Первая подпапка в папке <code class="bg-white px-1.5 py-0.5 rounded border">FOTO</code> (перед COLEGI):</span>
+              <select id="q3-slot2" class="p-2 rounded-xl border-2 border-slate-300 bg-white font-bold text-slate-800 focus:border-indigo-500 outline-none">
+                <option value="">— выбери —</option>
+                <option value="COL2">📁 COL2</option>
+                <option value="EXCURSIE">📁 EXCURSIE</option>
+                <option value="ESP">📁 ESP</option>
+                <option value="sonata.mp3">🎵 sonata.mp3</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="font-semibold text-slate-700">3) Вторая подпапка внутри папки <code class="bg-white px-1.5 py-0.5 rounded border">COLEGI</code> (рядом с 2019):</span>
+              <select id="q3-slot3" class="p-2 rounded-xl border-2 border-slate-300 bg-white font-bold text-slate-800 focus:border-indigo-500 outline-none">
+                <option value="">— выбери —</option>
+                <option value="2020">📁 2020</option>
+                <option value="RO">📁 RO</option>
+                <option value="FILME">📁 FILME</option>
+                <option value="ŞCOALA">📁 ŞCOALA</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="font-semibold text-slate-700">4) Музыкальный файл внутри папки <code class="bg-white px-1.5 py-0.5 rounded border">AUDIO</code>:</span>
+              <select id="q3-slot4" class="p-2 rounded-xl border-2 border-slate-300 bg-white font-bold text-slate-800 focus:border-indigo-500 outline-none">
+                <option value="">— выбери —</option>
+                <option value="COL2">📁 COL2</option>
+                <option value="ENG">📁 ENG</option>
+                <option value="sonata.mp3">🎵 sonata.mp3</option>
+                <option value="EXCURSIE">📁 EXCURSIE</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" id="check-q3-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition cursor-pointer">
+            Проверить пропуски
+          </button>
+          <div id="q3-feedback" class="hidden text-sm font-medium p-3 rounded-xl mt-2.5"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 2: КОНСТРУКТОР ДЕРЕВА — ВАРИАНТ А (ДИСК C:, ЗАДАНИЕ 6а)        -->
+    <!-- ===================================================================== -->
+    <main id="tab2-content" class="tab-panel hidden flex-col gap-5">
+      <!-- Карточка условия задания 6а -->
+      <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-indigo-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-extrabold uppercase">
+            Задание № 6а (стр. 9) • Построй дерево по тексту
+          </span>
+          <span id="builderA-score-pill" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
+            Награда: до 5 ⭐
+          </span>
+        </div>
+        <p class="text-base sm:text-lg font-semibold text-slate-800 bg-blue-50/70 border border-blue-200/80 p-4 rounded-2xl leading-relaxed">
+          «На диске <code class="font-extrabold text-blue-800 bg-white px-1.5 py-0.5 rounded border">C:</code> есть папки
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">CASA</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">FOTO</code> и
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">ŞCOALA</code>.
+          Папка <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">FOTO</code> содержит подпапки
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">EU</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">MAMA</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">TATA</code> и файлы
+          <code class="font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border">cod.txt</code>,
+          <code class="font-bold text-purple-800 bg-purple-50 px-1.5 py-0.5 rounded border">mare.jpg</code>.
+          В папке <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">ŞCOALA</code> находятся файлы
+          <code class="font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded border">matem.doc</code>,
+          <code class="font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded border">limba.doc</code> и
+          <code class="font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded border">orar.doc</code>.»
+        </p>
+      </section>
+
+      <!-- Рабочая зона конструктора А -->
+      <div id="builderA-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Левая панель: Элементы для добавления -->
+        <section class="lg:col-span-5 bg-white rounded-3xl p-5 shadow-md border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-1">1. Выбери элемент из набора</h3>
+            <p class="text-xs text-slate-500 mb-4">
+              Сначала нажми на нужную <strong>папку или диск</strong> в дереве справа, а затем нажми на элемент ниже, чтобы поместить его внутрь.
+            </p>
+
+            <div class="mb-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">📁 Папки и подпапки</div>
+              <div id="builderA-folders-palette" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="mt-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-2">📄 Файлы (.txt, .jpg, .doc)</div>
+              <div id="builderA-files-palette" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              id="builderA-check-btn"
+              class="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-sm sm:text-base shadow-md shadow-emerald-200 transition cursor-pointer"
+            >
+              ✅ Проверить моё дерево
+            </button>
+            <button
+              type="button"
+              id="builderA-reset-btn"
+              class="py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+            >
+              🔄 Очистить
+            </button>
+          </div>
+        </section>
+
+        <!-- Правая панель: Дерево диска C: -->
+        <section class="lg:col-span-7 bg-white rounded-3xl p-5 shadow-md border border-slate-200/80 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-lg font-extrabold text-slate-900">2. Твоё дерево на диске <code class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-lg">C:</code></h3>
+            <div class="text-xs font-semibold bg-indigo-50 text-indigo-800 px-3 py-1.5 rounded-xl border border-indigo-200">
+              Активная папка: <span id="builderA-active-target" class="font-extrabold underline">C:</span>
+            </div>
+          </div>
+
+          <div id="builderA-tree-canvas" class="flex-1 bg-slate-50/80 rounded-2xl p-4 border-2 border-dashed border-slate-300 min-h-[290px] overflow-x-auto">
+            <!-- Рендерится через JS -->
+          </div>
+
+          <!-- Диагностика ошибок -->
+          <div id="builderA-feedback" class="hidden mt-4 p-4 rounded-2xl text-sm"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 3: КОНСТРУКТОР ДЕРЕВА — ВАРИАНТ Б (ДИСК D:, ЗАДАНИЕ 6б)        -->
+    <!-- ===================================================================== -->
+    <main id="tab3-content" class="tab-panel hidden flex-col gap-5">
+      <!-- Карточка условия задания 6б -->
+      <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-purple-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold uppercase">
+            Задание № 6б (стр. 9) • Повышенная сложность (3 уровня вложенности)
+          </span>
+          <span id="builderB-score-pill" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
+            Награда: до 5 ⭐
+          </span>
+        </div>
+        <p class="text-base sm:text-lg font-semibold text-slate-800 bg-purple-50/70 border border-purple-200/80 p-4 rounded-2xl leading-relaxed">
+          «На диске <code class="font-extrabold text-purple-800 bg-white px-1.5 py-0.5 rounded border">D:</code> есть папки
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">UNU</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">DOI</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">TREI</code> и
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">PATRU</code>.
+          Папка <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">UNU</code> содержит подпапки
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">X</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">Y</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">Z</code>.
+          Папка <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">Y</code> содержит файлы
+          <code class="font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border">a.txt</code>,
+          <code class="font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border">b.txt</code> и
+          <code class="font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border">c.txt</code>.
+          Папка <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">Z</code> содержит подпапки
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">A</code>,
+          <code class="font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border">B</code> и файл
+          <code class="font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded border">unu.doc</code>.»
+        </p>
+      </section>
+
+      <!-- Рабочая зона конструктора Б -->
+      <div id="builderB-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Левая панель: Элементы -->
+        <section class="lg:col-span-5 bg-white rounded-3xl p-5 shadow-md border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-1">1. Выбери элемент из набора</h3>
+            <p class="text-xs text-slate-500 mb-4">
+              Внимание! Здесь есть подпапки внутри подпапок (например, <code class="bg-slate-100 px-1 rounded">D: → UNU → Z → A</code>). Выбирай папку-родителя аккуратно!
+            </p>
+
+            <div class="mb-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">📁 Папки и подпапки</div>
+              <div id="builderB-folders-palette" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="mt-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-2">📄 Файлы (.txt, .doc)</div>
+              <div id="builderB-files-palette" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              id="builderB-check-btn"
+              class="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-sm sm:text-base shadow-md shadow-emerald-200 transition cursor-pointer"
+            >
+              ✅ Проверить моё дерево
+            </button>
+            <button
+              type="button"
+              id="builderB-reset-btn"
+              class="py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+            >
+              🔄 Очистить
+            </button>
+          </div>
+        </section>
+
+        <!-- Правая панель: Дерево диска D: -->
+        <section class="lg:col-span-7 bg-white rounded-3xl p-5 shadow-md border border-slate-200/80 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-lg font-extrabold text-slate-900">2. Твоё дерево на диске <code class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-lg">D:</code></h3>
+            <div class="text-xs font-semibold bg-purple-50 text-purple-800 px-3 py-1.5 rounded-xl border border-purple-200">
+              Активная папка: <span id="builderB-active-target" class="font-extrabold underline">D:</span>
+            </div>
+          </div>
+
+          <div id="builderB-tree-canvas" class="flex-1 bg-slate-50/80 rounded-2xl p-4 border-2 border-dashed border-slate-300 min-h-[290px] overflow-x-auto">
+            <!-- Рендерится через JS -->
+          </div>
+
+          <!-- Диагностика ошибок -->
+          <div id="builderB-feedback" class="hidden mt-4 p-4 rounded-2xl text-sm"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ПОДВАЛ С СПРАВОЧНОЙ ПАМЯТКОЙ ПО РАСШИРЕНИЯМ ФАЙЛОВ -->
+    <footer class="bg-white/90 rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm font-bold text-slate-700">
+          🧭 Памятка 3-классника (типы объектов на компьютере):
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-semibold">
+          <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200">💽 Диск (C:, D:) — главный раздел</span>
+          <span class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">📁 Папка — хранит файлы и подпапки</span>
+          <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">📝 .txt — простой текст</span>
+          <span class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200">📘 .doc — документ</span>
+          <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-800 border border-purple-200">🖼️ .jpg — рисунок / фото</span>
+          <span class="px-3 py-1.5 rounded-xl bg-pink-50 text-pink-800 border border-pink-200">🎵 .mp3 — музыка / звук</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- МОДАЛЬНОЕ ОКНО: ИТОГОВЫЙ РЕЗУЛЬТАТ И ОТЧЁТ ОБ АПРОБАЦИИ               -->
+  <!-- ===================================================================== -->
+  <div id="report-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-8 shadow-2xl border border-indigo-100 pop-in my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+        <div>
+          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold uppercase">
+            Карточка ученика и протокол апробации
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5">
+            Итоговый отчёт выполнения
+          </h2>
+        </div>
+        <button id="close-report-btn" type="button" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-lg flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Поле имени ученика для диплома -->
+      <div class="mt-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3">
+        <label for="student-name-input" class="text-sm font-bold text-slate-700 shrink-0">Имя и фамилия ученика:</label>
+        <input
+          id="student-name-input"
+          type="text"
+          placeholder="Например: Андрей Попеску, 3 «А» класс"
+          class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:border-indigo-500 outline-none"
+        />
+      </div>
+
+      <!-- Сводка баллов -->
+      <div id="report-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+        <!-- Заполняется из JS -->
+      </div>
+
+      <!-- Детальный журнал попыток и ошибок -->
+      <div class="mt-5">
+        <h3 class="text-base font-extrabold text-slate-900 mb-2">📋 Журнал выполнения и диагностика ошибок:</h3>
+        <div id="report-log-list" class="space-y-2 max-h-60 overflow-y-auto bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-sm">
+          <!-- Заполняется из JS -->
+        </div>
+      </div>
+
+      <!-- Кнопки действий -->
+      <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <button
+          id="copy-report-btn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition cursor-pointer flex items-center gap-2"
+        >
+          <span>📋 Скопировать текст отчёта для учителя</span>
+        </button>
+        <span id="copy-status-msg" class="text-xs font-bold text-emerald-600 hidden">Скопировано в буфер обмена!</span>
+        <button
+          id="close-report-bottom-btn"
+          type="button"
+          class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+        >
+          Вернуться к заданиям
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ЛОГИКА ИНТЕРАКТИВНОГО ТРЕНАЖЁРА (JAVASCRIPT)                          -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И ЖУРНАЛ ДЛЯ ОТЧЁТА АПРОБАЦИИ
+       * ------------------------------------------------------------------- */
+      const appState = {
+        activeTab: 'tab1',
+        scores: {
+          q1: 0, // макс 1
+          q2: 0, // макс 2
+          q3: 0, // макс 2
+          builderA: 0, // макс 5
+          builderB: 0  // макс 5
+        },
+        attempts: {
+          q1: 0,
+          q2: 0,
+          q3: 0,
+          builderA: 0,
+          builderB: 0
+        },
+        logs: [], // Хронология действий и ошибок ученика
+        selectedDiverseNodeId: null
+      };
+
+      function logEvent(stage, status, message) {
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0, 5);
+        appState.logs.unshift({ time: timeStr, stage, status, message });
+      }
+
+      function setBotMessage(htmlText) {
+        const botEl = document.getElementById('bot-message');
+        botEl.innerHTML = htmlText;
+      }
+
+      /* -------------------------------------------------------------------
+       * 2. ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК И ОБНОВЛЕНИЕ СЧЁТЧИКОВ ЗВЁЗД
+       * ------------------------------------------------------------------- */
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      function switchTab(tabId) {
+        appState.activeTab = tabId;
+
+        tabButtons.forEach((btn) => {
+          const isCurrent = btn.dataset.tab === tabId;
+          const badgeNum = btn.querySelector('span');
+          if (isCurrent) {
+            btn.classList.add('border-indigo-600', 'bg-indigo-50/70', 'shadow-sm');
+            btn.classList.remove('border-slate-200', 'bg-white', 'hover:border-indigo-300');
+            badgeNum.classList.add('bg-indigo-600', 'text-white');
+            badgeNum.classList.remove('bg-slate-200', 'text-slate-700');
+          } else {
+            btn.classList.remove('border-indigo-600', 'bg-indigo-50/70', 'shadow-sm');
+            btn.classList.add('border-slate-200', 'bg-white', 'hover:border-indigo-300');
+            badgeNum.classList.remove('bg-indigo-600', 'text-white');
+            badgeNum.classList.add('bg-slate-200', 'text-slate-700');
+          }
+        });
+
+        tabPanels.forEach((panel) => {
+          if (panel.id === `${tabId}-content`) {
+            panel.classList.remove('hidden');
+            if (tabId !== 'tab1') panel.classList.add('flex');
+          } else {
+            panel.classList.add('hidden');
+            panel.classList.remove('flex');
+          }
+        });
+
+        if (tabId === 'tab1') {
+          setBotMessage('Этап 1: Изучи дерево папок <strong>DIVERSE</strong>. Нажимай на папки, чтобы увидеть связи, и ответь на вопросы 4а, 4б и 4в!');
+        } else if (tabId === 'tab2') {
+          setBotMessage('Этап 2: Построй дерево на диске <strong>C:</strong>! Нажми на папку в дереве справа (куда хочешь положить элемент), а затем выбери папку или файл из набора слева.');
+        } else if (tabId === 'tab3') {
+          setBotMessage('Этап 3: Сложный уровень на диске <strong>D:</strong>! Следи за вложенностью: например, файл <code>a.txt</code> должен лежать внутри <code>Y</code>, а сама папка <code>Y</code> — внутри <code>UNU</code>.');
+        }
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      function updateScoreUI() {
+        const tab1Stars = appState.scores.q1 + appState.scores.q2 + appState.scores.q3;
+        const tab2Stars = appState.scores.builderA;
+        const tab3Stars = appState.scores.builderB;
+        const total = tab1Stars + tab2Stars + tab3Stars;
+
+        document.getElementById('total-stars-display').textContent = `${total} / 15`;
+
+        let completedStages = 0;
+        if (tab1Stars === 5) completedStages++;
+        if (tab2Stars === 5) completedStages++;
+        if (tab3Stars === 5) completedStages++;
+        document.getElementById('completed-stages-display').textContent = `${completedStages} из 3`;
+
+        const b1 = document.getElementById('badge-tab1');
+        b1.textContent = `${tab1Stars}/5 ⭐`;
+        b1.className = `px-2.5 py-1 rounded-full text-xs font-bold ${tab1Stars === 5 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`;
+
+        const b2 = document.getElementById('badge-tab2');
+        b2.textContent = `${tab2Stars}/5 ⭐`;
+        b2.className = `px-2.5 py-1 rounded-full text-xs font-bold ${tab2Stars === 5 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`;
+
+        const b3 = document.getElementById('badge-tab3');
+        b3.textContent = `${tab3Stars}/5 ⭐`;
+        b3.className = `px-2.5 py-1 rounded-full text-xs font-bold ${tab3Stars === 5 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`;
+      }
+
+      /* Случайные правила из учебника от робота B8 */
+      const textbookTips = [
+        'Папка (каталог) нужна для того, чтобы навести порядок на диске — совсем как полки в шкафу!',
+        'Внутри одной папки могут храниться как отдельные файлы, так и другие папки — их называют <strong>подпапками</strong>.',
+        'Имя файла состоит из двух частей, разделённых точкой: <code>имя.расширение</code> (например, <code>sonata.mp3</code>).',
+        'Расширение <code>.txt</code> и <code>.doc</code> подсказывает компьютеру, что это текстовый файл или документ.',
+        'Расширение <code>.jpg</code> означает картинку или фотографию, а <code>.mp3</code> — звуковой или музыкальный файл.'
+      ];
+      let tipIndex = 0;
+      document.getElementById('speak-hint-btn').addEventListener('click', () => {
+        setBotMessage(`💡 <strong>Правило из учебника:</strong> ${textbookTips[tipIndex]}`);
+        tipIndex = (tipIndex + 1) % textbookTips.length;
+      });
+
+      /* -------------------------------------------------------------------
+       * 3. ВКЛАДКА 1: ИНТЕРАКТИВНОЕ ДЕРЕВО DIVERSE И ЗАДАНИЯ 4а, 4б, 4в
+       * ------------------------------------------------------------------- */
+      const diverseTreeData = {
+        id: 'diverse',
+        name: 'DIVERSE',
+        type: 'folder',
+        desc: 'Главная (корневая) папка на схеме. В неё непосредственно вложены 3 папки: FILME, FOTO и AUDIO.',
+        children: [
+          {
+            id: 'filme',
+            name: 'FILME',
+            type: 'folder',
+            desc: 'Папка с фильмами. Находится внутри DIVERSE и содержит 3 подпапки по языкам: RO, ENG, ESP.',
+            children: [
+              { id: 'ro', name: 'RO', type: 'folder', desc: 'Подпапка для фильмов на румынском языке (внутри FILME).', children: [] },
+              { id: 'eng', name: 'ENG', type: 'folder', desc: 'Подпапка для фильмов на английском языке (внутри FILME).', children: [] },
+              { id: 'esp', name: 'ESP', type: 'folder', desc: 'Подпапка для фильмов на испанском языке (внутри FILME).', children: [] }
+            ]
+          },
+          {
+            id: 'foto',
+            name: 'FOTO',
+            type: 'folder',
+            desc: 'Папка для фотографий. Внутри неё лежат 3 подпапки: EXCURSIE, COLEGI и ŞCOALA.',
+            children: [
+              { id: 'excursie', name: 'EXCURSIE', type: 'folder', desc: 'Подпапка с фото из экскурсии (родитель — папка FOTO).', children: [] },
+              {
+                id: 'colegi',
+                name: 'COLEGI',
+                type: 'folder',
+                desc: 'Подпапка с фото одноклассников. Внутри неё есть ещё две подпапки по годам: 2019 и 2020.',
+                children: [
+                  { id: 'y2019', name: '2019', type: 'folder', desc: 'Подпапка 2019 года (родитель — папка COLEGI).', children: [] },
+                  { id: 'y2020', name: '2020', type: 'folder', desc: 'Подпапка 2020 года (родитель — папка COLEGI).', children: [] }
+                ]
+              },
+              {
+                id: 'scoala',
+                name: 'ŞCOALA',
+                type: 'folder',
+                desc: 'Школьная папка внутри FOTO. Содержит подпапку COL2.',
+                children: [
+                  { id: 'col2', name: 'COL2', type: 'folder', desc: 'Вложенная папка внутри ŞCOALA.', children: [] }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'audio',
+            name: 'AUDIO',
+            type: 'folder',
+            desc: 'Папка для аудиозаписей (внутри DIVERSE). В ней хранится музыкальный файл sonata.mp3.',
+            children: [
+              { id: 'sonata', name: 'sonata.mp3', type: 'file', ext: 'mp3', desc: 'Музыкальный файл с расширением .mp3. Лежит в папке AUDIO.', children: [] }
+            ]
+          }
+        ]
+      };
+
+      // Вспомогательный поиск узла, родителя и прямых детей в diverseTreeData
+      function findNodeRelations(node, targetId, parent = null) {
+        if (node.id === targetId) {
+          return {
+            node,
+            parentId: parent ? parent.id : null,
+            childIds: node.children.map((c) => c.id)
+          };
+        }
+        for (const child of node.children) {
+          const found = findNodeRelations(child, targetId, node);
+          if (found) return found;
+        }
+        return null;
+      }
+
+      function renderDiverseTree(highlightCustom = null) {
+        const container = document.getElementById('diverse-tree-container');
+        let relations = null;
+        if (appState.selectedDiverseNodeId) {
+          relations = findNodeRelations(diverseTreeData, appState.selectedDiverseNodeId);
+        }
+
+        function buildNodeHTML(node, isRoot = false) {
+          let stateClasses = 'bg-white border-slate-200 text-slate-800 hover:border-indigo-400';
+          let badgeHTML = '';
+
+          if (highlightCustom && highlightCustom.ids.includes(node.id)) {
+            stateClasses = 'bg-emerald-100 border-emerald-500 text-emerald-950 ring-2 ring-emerald-300';
+            badgeHTML = `<span class="ml-2 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">${highlightCustom.label}</span>`;
+          } else if (relations) {
+            if (node.id === relations.node.id) {
+              stateClasses = 'bg-indigo-600 border-indigo-700 text-white shadow-md';
+              badgeHTML = '<span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white">Выбрано</span>';
+            } else if (node.id === relations.parentId) {
+              stateClasses = 'bg-amber-100 border-amber-500 text-amber-950';
+              badgeHTML = '<span class="ml-2 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-white">Родитель</span>';
+            } else if (relations.childIds.includes(node.id)) {
+              stateClasses = 'bg-emerald-100 border-emerald-500 text-emerald-950';
+              badgeHTML = '<span class="ml-2 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">Вложено</span>';
+            }
+          }
+
+          const icon = node.type === 'folder' ? '📁' : '🎵';
+          const childrenHTML =
+            node.children.length > 0
+              ? `<div class="tree-branch mt-2 space-y-2">${node.children.map((ch) => buildNodeHTML(ch, false)).join('')}</div>`
+              : '';
+
+          return `
+            <div class="${isRoot ? '' : 'tree-node-wrapper'}">
+              <button
+                type="button"
+                data-node-id="${node.id}"
+                class="diverse-node-btn inline-flex items-center px-3.5 py-2 rounded-xl border-2 font-bold text-sm transition cursor-pointer ${stateClasses}"
+              >
+                <span class="mr-2 text-base">${icon}</span>
+                <span>${node.name}</span>
+                ${badgeHTML}
+              </button>
+              ${childrenHTML}
+            </div>
+          `;
+        }
+
+        container.innerHTML = buildNodeHTML(diverseTreeData, true);
+
+        container.querySelectorAll('.diverse-node-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.nodeId;
+            appState.selectedDiverseNodeId = id;
+            const rel = findNodeRelations(diverseTreeData, id);
+            if (rel) {
+              setBotMessage(`🔍 <strong>${rel.node.name}:</strong> ${rel.node.desc}`);
+            }
+            renderDiverseTree();
+          });
+        });
+      }
+
+      document.getElementById('reset-highlight-btn').addEventListener('click', () => {
+        appState.selectedDiverseNodeId = null;
+        renderDiverseTree();
+        setBotMessage('Выделение сброшено. Нажми на любую папку дерева DIVERSE, чтобы изучить её!');
+      });
+
+      // Задание 4а: Сколько папок в DIVERSE (правильный ответ: 3 — FILME, FOTO, AUDIO)
+      document.querySelectorAll('.q1-choice').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = btn.dataset.val;
+          const fb = document.getElementById('q1-feedback');
+          const statusEl = document.getElementById('q1-status');
+          appState.attempts.q1++;
+
+          document.querySelectorAll('.q1-choice').forEach((b) => {
+            b.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'border-rose-500', 'bg-rose-50', 'text-rose-900');
+          });
+
+          if (chosen === '3') {
+            btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+            fb.className = 'text-sm font-semibold p-3 rounded-xl mt-2 bg-emerald-50 text-emerald-900 border border-emerald-200';
+            fb.innerHTML = '🎉 Верно! Непосредственно в папке <strong>DIVERSE</strong> находятся <strong>3 папки</strong>: <code>FILME</code>, <code>FOTO</code> и <code>AUDIO</code>. Остальные папки лежат глубже!';
+            fb.classList.remove('hidden');
+
+            if (appState.scores.q1 === 0) {
+              appState.scores.q1 = 1;
+              updateScoreUI();
+              logEvent('Этап 1 (Задание 4а)', 'успех', `Верный ответ «3 папки» (попытка № ${appState.attempts.q1}).`);
+            }
+            statusEl.textContent = '1 / 1 ⭐';
+            statusEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+
+            renderDiverseTree({ ids: ['filme', 'foto', 'audio'], label: 'Вложено в DIVERSE' });
+            setBotMessage('Отлично! Я подсветил зелёным 3 папки первого уровня внутри DIVERSE: FILME, FOTO и AUDIO.');
+          } else {
+            btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+            fb.className = 'text-sm font-semibold p-3 rounded-xl mt-2 bg-rose-50 text-rose-900 border border-rose-200';
+            fb.innerHTML = '🤔 Посмотри на веточки, которые отходят прямо от корня <code>DIVERSE</code>. Посчитай их ещё раз!';
+            fb.classList.remove('hidden');
+            logEvent('Этап 1 (Задание 4а)', 'ошибка', `Выбран неверный вариант «${chosen}» вместо 3.`);
+            setBotMessage('Подсказка: посмотри только на первый уровень ветвей, которые выходят прямо из папки DIVERSE.');
+          }
+        });
+      });
+
+      // Задание 4б: Подпапки внутри FOTO (EXCURSIE, COLEGI, ŞCOALA)
+      document.getElementById('check-q2-btn').addEventListener('click', () => {
+        const checked = Array.from(document.querySelectorAll('#q2-checkboxes input:checked')).map((el) => el.value);
+        const correct = ['EXCURSIE', 'COLEGI', 'ŞCOALA'];
+        const fb = document.getElementById('q2-feedback');
+        const statusEl = document.getElementById('q2-status');
+        appState.attempts.q2++;
+
+        const isExact =
+          checked.length === correct.length && correct.every((item) => checked.includes(item));
+
+        if (isExact) {
+          fb.className = 'text-sm font-semibold p-3 rounded-xl mt-2.5 bg-emerald-50 text-emerald-900 border border-emerald-200';
+          fb.innerHTML = '🌟 Превосходно! В папке <strong>FOTO</strong> находятся три подпапки: <code>EXCURSIE</code>, <code>COLEGI</code> и <code>ŞCOALA</code>.';
+          fb.classList.remove('hidden');
+
+          if (appState.scores.q2 === 0) {
+            appState.scores.q2 = 2;
+            updateScoreUI();
+            logEvent('Этап 1 (Задание 4б)', 'успех', `Верно определены подпапки FOTO (попытка № ${appState.attempts.q2}).`);
+          }
+          statusEl.textContent = '2 / 2 ⭐';
+          statusEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+
+          renderDiverseTree({ ids: ['excursie', 'colegi', 'scoala'], label: 'Внутри FOTO' });
+          setBotMessage('Молодец! Папка 2019 лежит глубже (внутри COLEGI), RO — в FILME, а sonata.mp3 — это музыкальный файл в AUDIO.');
+        } else {
+          fb.className = 'text-sm font-semibold p-3 rounded-xl mt-2.5 bg-amber-50 text-amber-900 border border-amber-200';
+          let hintText = '⚠️ Есть неточность. ';
+          if (checked.includes('2019')) hintText += 'Обрати внимание: <code>2019</code> лежит внутри <code>COLEGI</code>, а не напрямую в <code>FOTO</code>. ';
+          if (checked.includes('RO')) hintText += 'Папка <code>RO</code> относится к фильмам (<code>FILME</code>). ';
+          if (checked.includes('sonata.mp3')) hintText += '<code>sonata.mp3</code> — это файл в папке <code>AUDIO</code>. ';
+          if (checked.length === 0) hintText = '⚠️ Отметь галочками нужные подпапки перед проверкой.';
+          fb.innerHTML = hintText;
+          fb.classList.remove('hidden');
+          logEvent('Этап 1 (Задание 4б)', 'ошибка', `Неверный набор подпапок FOTO: [${checked.join(', ') || 'пусто'}].`);
+          setBotMessage('Кликни по папке FOTO на дереве слева — я подсвечу зелёным её прямых «детей»!');
+        }
+      });
+
+      // Задание 4в: Заполнение пропусков схемы (FILME, EXCURSIE, 2020, sonata.mp3)
+      document.getElementById('check-q3-btn').addEventListener('click', () => {
+        const s1 = document.getElementById('q3-slot1').value;
+        const s2 = document.getElementById('q3-slot2').value;
+        const s3 = document.getElementById('q3-slot3').value;
+        const s4 = document.getElementById('q3-slot4').value;
+
+        const fb = document.getElementById('q3-feedback');
+        const statusEl = document.getElementById('q3-status');
+        appState.attempts.q3++;
+
+        const checks = [
+          { el: document.getElementById('q3-slot1'), ok: s1 === 'FILME', name: 'пункт 1' },
+          { el: document.getElementById('q3-slot2'), ok: s2 === 'EXCURSIE', name: 'пункт 2' },
+          { el: document.getElementById('q3-slot3'), ok: s3 === '2020', name: 'пункт 3' },
+          { el: document.getElementById('q3-slot4'), ok: s4 === 'sonata.mp3', name: 'пункт 4' }
+        ];
+
+        checks.forEach((c) => {
+          c.el.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+          c.el.classList.add(c.ok ? 'border-emerald-500' : 'border-rose-500');
+        });
+
+        const wrong = checks.filter((c) => !c.ok);
+        if (wrong.length === 0) {
+          fb.className = 'text-sm font-semibold p-3 rounded-xl mt-2.5 bg-emerald-50 text-emerald-900 border border-emerald-200';
+          fb.innerHTML = '🏆 Браво! Все 4 пропущенных элемента схемы восстановлены без единой ошибки!';
+          fb.classList.remove('hidden');
+
+          if (appState.scores.q3 === 0) {
+            appState.scores.q3 = 2;
+            updateScoreUI();
+            logEvent('Этап 1 (Задание 4в)', 'успех', `Схема DIVERSE полностью восстановлена (попытка № ${appState.attempts.q3}).`);
+          }
+          statusEl.textContent = '2 / 2 ⭐';
+          statusEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+          setBotMessage('Первый этап полностью пройден! Можешь переходить ко 2-й вкладке — «Конструктор: Диск C:».');
+        } else {
+          fb.className = 'text-sm font-semibold p-3 rounded-xl mt-2.5 bg-rose-50 text-rose-900 border border-rose-200';
+          fb.innerHTML = `🔎 Проверь выделенные красным поля (${wrong.map((w) => w.name).join(', ')}). Сверяйся со схемой слева!`;
+          fb.classList.remove('hidden');
+          logEvent('Этап 1 (Задание 4в)', 'ошибка', `Ошибки в заполнении пропусков: ${wrong.map((w) => w.name).join(', ')}.`);
+        }
+      });
+
+      /* -------------------------------------------------------------------
+       * 4. УНИВЕРСАЛЬНЫЙ КОНСТРУКТОР ДЕРЕВА КАТАЛОГОВ (ВКЛАДКИ 2 И 3)
+       * ------------------------------------------------------------------- */
+      function getFileBadgeInfo(name, type) {
+        if (type === 'disk') return { icon: '💽', color: 'bg-blue-100 text-blue-900 border-blue-300' };
+        if (type === 'folder') return { icon: '📁', color: 'bg-amber-100 text-amber-900 border-amber-300' };
+        if (name.endsWith('.txt')) return { icon: '📝', color: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+        if (name.endsWith('.jpg')) return { icon: '🖼️', color: 'bg-purple-100 text-purple-900 border-purple-300' };
+        if (name.endsWith('.doc')) return { icon: '📘', color: 'bg-sky-100 text-sky-900 border-sky-300' };
+        return { icon: '📄', color: 'bg-slate-100 text-slate-900 border-slate-300' };
+      }
+
+      function createTreeBuilder(config) {
+        // Состояние конкретного конструктора
+        const state = {
+          root: {
+            id: 'root',
+            name: config.diskName,
+            type: 'disk',
+            children: []
+          },
+          activeTargetId: 'root',
+          validationMap: {} // nodeId -> { ok: boolean, hint: string }
+        };
+
+        let idCounter = 1;
+
+        function findNodeById(node, id) {
+          if (node.id === id) return node;
+          for (const child of node.children) {
+            const res = findNodeById(child, id);
+            if (res) return res;
+          }
+          return null;
+        }
+
+        function removeNodeById(parent, id) {
+          const idx = parent.children.findIndex((c) => c.id === id);
+          if (idx !== -1) {
+            parent.children.splice(idx, 1);
+            return true;
+          }
+          for (const child of parent.children) {
+            if (removeNodeById(child, id)) return true;
+          }
+          return false;
+        }
+
+        function collectUsedNames(node, set = new Set()) {
+          if (node.id !== 'root') set.add(node.name);
+          node.children.forEach((c) => collectUsedNames(c, set));
+          return set;
+        }
+
+        function renderPalettes() {
+          const usedNames = collectUsedNames(state.root);
+          const foldersContainer = document.getElementById(`${config.prefix}-folders-palette`);
+          const filesContainer = document.getElementById(`${config.prefix}-files-palette`);
+
+          foldersContainer.innerHTML = '';
+          filesContainer.innerHTML = '';
+
+          config.items.forEach((item) => {
+            const isUsed = usedNames.has(item.name);
+            const badge = getFileBadgeInfo(item.name, item.type);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.disabled = isUsed;
+            btn.className = `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 font-bold text-xs sm:text-sm transition ${
+              isUsed
+                ? 'bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed opacity-65'
+                : `${badge.color} hover:scale-105 active:scale-95 shadow-xs cursor-pointer`
+            }`;
+            btn.innerHTML = `<span>${badge.icon}</span><span>${item.name}</span>`;
+
+            btn.addEventListener('click', () => {
+              const targetNode = findNodeById(state.root, state.activeTargetId);
+              if (!targetNode || targetNode.type === 'file') {
+                setBotMessage('⚠️ В файл нельзя вложить папку или другой файл! Выбери диск или папку.');
+                return;
+              }
+              const newNode = {
+                id: `node_${idCounter++}`,
+                name: item.name,
+                type: item.type,
+                children: []
+              };
+              targetNode.children.push(newNode);
+              state.validationMap = {}; // Сброс старой подсветки при изменении
+              document.getElementById(`${config.prefix}-feedback`).classList.add('hidden');
+
+              // Если добавили папку, оставляем родителем текущую папку, чтобы удобно добавлять соседей
+              renderAll();
+              setBotMessage(`Добавлен элемент <strong>${item.name}</strong> внутрь <strong>${targetNode.name}</strong>. Чтобы добавить вложенные элементы внутрь самой папки <strong>${item.name}</strong>, нажми на неё в дереве справа!`);
+            });
+
+            if (item.type === 'folder') {
+              foldersContainer.appendChild(btn);
+            } else {
+              filesContainer.appendChild(btn);
+            }
+          });
+        }
+
+        function renderTree() {
+          const canvas = document.getElementById(`${config.prefix}-tree-canvas`);
+          const activeTargetEl = document.getElementById(`${config.prefix}-active-target`);
+          const activeNode = findNodeById(state.root, state.activeTargetId) || state.root;
+          state.activeTargetId = activeNode.id;
+          activeTargetEl.textContent = activeNode.name;
+
+          function buildHTML(node, isRoot = false) {
+            const isSelected = node.id === state.activeTargetId;
+            const canAcceptChildren = node.type === 'disk' || node.type === 'folder';
+            const badge = getFileBadgeInfo(node.name, node.type);
+            const valStatus = state.validationMap[node.id];
+
+            let borderStyle = 'border-slate-200 bg-white text-slate-800';
+            let statusIcon = '';
+
+            if (valStatus) {
+              if (valStatus.ok) {
+                borderStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950';
+                statusIcon = '<span class="ml-1.5 text-emerald-600 font-black">✓</span>';
+              } else {
+                borderStyle = 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-200';
+                statusIcon = '<span class="ml-1.5 text-rose-600 font-black">!</span>';
+              }
+            } else if (isSelected && canAcceptChildren) {
+              borderStyle = 'border-indigo-600 bg-indigo-50 text-indigo-950 ring-2 ring-indigo-300';
+            }
+
+            const childrenHTML =
+              node.children.length > 0
+                ? `<div class="tree-branch mt-2 space-y-2">${node.children.map((ch) => buildHTML(ch, false)).join('')}</div>`
+                : '';
+
+            return `
+              <div class="${isRoot ? '' : 'tree-node-wrapper'} pop-in">
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-select-id="${node.id}"
+                    class="builder-node-select inline-flex items-center px-3.5 py-2 rounded-xl border-2 font-bold text-sm transition ${
+                      canAcceptChildren ? 'cursor-pointer hover:border-indigo-400' : 'cursor-default'
+                    } ${borderStyle}"
+                  >
+                    <span class="mr-2 text-base">${badge.icon}</span>
+                    <span>${node.name}</span>
+                    ${isSelected && canAcceptChildren ? '<span class="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-600 text-white">Куда класть</span>' : ''}
+                    ${statusIcon}
+                  </button>
+                  ${
+                    !isRoot
+                      ? `<button
+                          type="button"
+                          data-delete-id="${node.id}"
+                          title="Убрать элемент обратно в набор"
+                          class="w-7 h-7 rounded-lg bg-slate-200/80 hover:bg-rose-500 hover:text-white text-slate-600 text-xs font-bold flex items-center justify-center transition cursor-pointer"
+                        >✕</button>`
+                      : ''
+                  }
+                </div>
+                ${childrenHTML}
+              </div>
+            `;
+          }
+
+          canvas.innerHTML = buildHTML(state.root, true);
+
+          // Навешиваем события выбора целевой папки
+          canvas.querySelectorAll('.builder-node-select').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.selectId;
+              const node = findNodeById(state.root, id);
+              if (node && (node.type === 'disk' || node.type === 'folder')) {
+                state.activeTargetId = id;
+                renderTree();
+                setBotMessage(`Выбрана папка <strong>${node.name}</strong>. Теперь нажми на любой элемент слева, чтобы поместить его внутрь <strong>${node.name}</strong>.`);
+              } else if (node && node.type === 'file') {
+                setBotMessage(`<code>${node.name}</code> — это файл. Внутрь файла ничего положить нельзя, выбери папку или диск!`);
+              }
+            });
+          });
+
+          // Навешиваем события удаления узла
+          canvas.querySelectorAll('[data-delete-id]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.deleteId;
+              if (state.activeTargetId === id) {
+                state.activeTargetId = 'root';
+              }
+              removeNodeById(state.root, id);
+              state.validationMap = {};
+              document.getElementById(`${config.prefix}-feedback`).classList.add('hidden');
+              renderAll();
+            });
+          });
+        }
+
+        function renderAll() {
+          renderPalettes();
+          renderTree();
+        }
+
+        // Проверка дерева ученика
+        document.getElementById(`${config.prefix}-check-btn`).addEventListener('click', () => {
+          appState.attempts[config.scoreKey]++;
+          const fb = document.getElementById(`${config.prefix}-feedback`);
+          const pill = document.getElementById(`${config.prefix}-score-pill`);
+
+          // Собираем карту: itemName -> { node, actualParentName }
+          const placedMap = new Map();
+          function traverse(node, parentName) {
+            if (node.id !== 'root') {
+              placedMap.set(node.name, { node, actualParentName: parentName });
+            }
+            node.children.forEach((ch) => traverse(ch, node.name));
+          }
+          traverse(state.root, null);
+
+          state.validationMap = {};
+          const errors = [];
+
+          config.items.forEach((expected) => {
+            const placed = placedMap.get(expected.name);
+            if (!placed) {
+              errors.push(`Элемент <strong>${expected.name}</strong> ещё не добавлен на схему (он должен находиться внутри <strong>${expected.expectedParent}</strong>).`);
+            } else if (placed.actualParentName !== expected.expectedParent) {
+              state.validationMap[placed.node.id] = { ok: false };
+              errors.push(
+                `Элемент <strong>${expected.name}</strong> сейчас лежит в <strong>${placed.actualParentName}</strong>, а по условию должен находиться в <strong>${expected.expectedParent}</strong>.`
+              );
+            } else {
+              state.validationMap[placed.node.id] = { ok: true };
+            }
+          });
+
+          renderTree();
+
+          if (errors.length === 0) {
+            fb.className = 'mt-4 p-4 rounded-2xl text-sm bg-emerald-50 border border-emerald-300 text-emerald-950 font-semibold';
+            fb.innerHTML = `
+              <div class="text-base font-extrabold text-emerald-800 mb-1">🎉 Поздравляю! Дерево на диске ${config.diskName} построено идеально!</div>
+              <p>Все папки, подпапки и файлы находятся строго на своих местах. Ты заработал <strong>5 звёзд</strong>!</p>
+            `;
+            fb.classList.remove('hidden');
+
+            if (appState.scores[config.scoreKey] === 0) {
+              appState.scores[config.scoreKey] = 5;
+              updateScoreUI();
+              logEvent(config.stageTitle, 'успех', `Дерево на диске ${config.diskName} собрано без ошибок (попытка № ${appState.attempts[config.scoreKey]}).`);
+            }
+            pill.textContent = 'Выполнено: 5 / 5 ⭐';
+            pill.className = 'px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold';
+            setBotMessage(`Ура! Дерево каталогов на диске <strong>${config.diskName}</strong> полностью совпадает с условием учебника!`);
+          } else {
+            fb.className = 'mt-4 p-4 rounded-2xl text-sm bg-rose-50 border border-rose-300 text-rose-950';
+            const shownErrors = errors.slice(0, 4);
+            fb.innerHTML = `
+              <div class="font-extrabold text-rose-800 mb-1.5">🔍 Найдено неточностей: ${errors.length}. Давай исправим!</div>
+              <ul class="list-disc pl-5 space-y-1">
+                ${shownErrors.map((e) => `<li>${e}</li>`).join('')}
+              </ul>
+              ${errors.length > 4 ? `<div class="mt-1.5 text-xs text-rose-700 font-semibold">...и ещё ${errors.length - 4} подсказк(и) появятся после исправления этих.</div>` : ''}
+            `;
+            fb.classList.remove('hidden');
+
+            logEvent(config.stageTitle, 'ошибка', `Проверка диска ${config.diskName}: найдено ошибок — ${errors.length}. Первая: ${errors[0].replace(/<[^>]+>/g, '')}`);
+            setBotMessage(`Не переживай! Я отметил красным элементы, которые лежат не в своей папке. Нажми <strong>✕</strong> рядом с ошибочным элементом и положи его в правильную папку.`);
+          }
+        });
+
+        // Сброс дерева
+        document.getElementById(`${config.prefix}-reset-btn`).addEventListener('click', () => {
+          state.root.children = [];
+          state.activeTargetId = 'root';
+          state.validationMap = {};
+          document.getElementById(`${config.prefix}-feedback`).classList.add('hidden');
+          renderAll();
+          setBotMessage(`Дерево диска <strong>${config.diskName}</strong> очищено. Можешь начать сборку заново!`);
+        });
+
+        renderAll();
+      }
+
+      // Инициализация Конструктора А (Диск C:, задание 6а)
+      createTreeBuilder({
+        prefix: 'builderA',
+        diskName: 'C:',
+        scoreKey: 'builderA',
+        stageTitle: 'Этап 2 (Диск C:, задание 6а)',
+        items: [
+          { name: 'CASA', type: 'folder', expectedParent: 'C:' },
+          { name: 'FOTO', type: 'folder', expectedParent: 'C:' },
+          { name: 'ŞCOALA', type: 'folder', expectedParent: 'C:' },
+          { name: 'EU', type: 'folder', expectedParent: 'FOTO' },
+          { name: 'MAMA', type: 'folder', expectedParent: 'FOTO' },
+          { name: 'TATA', type: 'folder', expectedParent: 'FOTO' },
+          { name: 'cod.txt', type: 'file', expectedParent: 'FOTO' },
+          { name: 'mare.jpg', type: 'file', expectedParent: 'FOTO' },
+          { name: 'matem.doc', type: 'file', expectedParent: 'ŞCOALA' },
+          { name: 'limba.doc', type: 'file', expectedParent: 'ŞCOALA' },
+          { name: 'orar.doc', type: 'file', expectedParent: 'ŞCOALA' }
+        ]
+      });
+
+      // Инициализация Конструктора Б (Диск D:, задание 6б)
+      createTreeBuilder({
+        prefix: 'builderB',
+        diskName: 'D:',
+        scoreKey: 'builderB',
+        stageTitle: 'Этап 3 (Диск D:, задание 6б)',
+        items: [
+          { name: 'UNU', type: 'folder', expectedParent: 'D:' },
+          { name: 'DOI', type: 'folder', expectedParent: 'D:' },
+          { name: 'TREI', type: 'folder', expectedParent: 'D:' },
+          { name: 'PATRU', type: 'folder', expectedParent: 'D:' },
+          { name: 'X', type: 'folder', expectedParent: 'UNU' },
+          { name: 'Y', type: 'folder', expectedParent: 'UNU' },
+          { name: 'Z', type: 'folder', expectedParent: 'UNU' },
+          { name: 'a.txt', type: 'file', expectedParent: 'Y' },
+          { name: 'b.txt', type: 'file', expectedParent: 'Y' },
+          { name: 'c.txt', type: 'file', expectedParent: 'Y' },
+          { name: 'A', type: 'folder', expectedParent: 'Z' },
+          { name: 'B', type: 'folder', expectedParent: 'Z' },
+          { name: 'unu.doc', type: 'file', expectedParent: 'Z' }
+        ]
+      });
+
+      /* -------------------------------------------------------------------
+       * 5. МОДАЛЬНОЕ ОКНО ИТОГОВОГО ОТЧЁТА УЧЕНИКА И УЧИТЕЛЯ
+       * ------------------------------------------------------------------- */
+      const reportModal = document.getElementById('report-modal');
+
+      function openReportModal() {
+        const tab1Stars = appState.scores.q1 + appState.scores.q2 + appState.scores.q3;
+        const tab2Stars = appState.scores.builderA;
+        const tab3Stars = appState.scores.builderB;
+        const total = tab1Stars + tab2Stars + tab3Stars;
+
+        const summaryContainer = document.getElementById('report-summary-cards');
+        summaryContainer.innerHTML = `
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
+            <div class="text-xs font-bold text-indigo-700 uppercase">Этап 1 • Анализ схемы</div>
+            <div class="text-2xl font-black text-indigo-950 mt-1">${tab1Stars} / 5 ⭐</div>
+            <div class="text-xs text-slate-600 mt-1">Попыток: ${appState.attempts.q1 + appState.attempts.q2 + appState.attempts.q3}</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
+            <div class="text-xs font-bold text-blue-700 uppercase">Этап 2 • Диск C: (№ 6а)</div>
+            <div class="text-2xl font-black text-blue-950 mt-1">${tab2Stars} / 5 ⭐</div>
+            <div class="text-xs text-slate-600 mt-1">Попыток проверки: ${appState.attempts.builderA}</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200">
+            <div class="text-xs font-bold text-purple-700 uppercase">Этап 3 • Диск D: (№ 6б)</div>
+            <div class="text-2xl font-black text-purple-950 mt-1">${tab3Stars} / 5 ⭐</div>
+            <div class="text-xs text-slate-600 mt-1">Попыток проверки: ${appState.attempts.builderB}</div>
+          </div>
+        `;
+
+        const logList = document.getElementById('report-log-list');
+        if (appState.logs.length === 0) {
+          logList.innerHTML = `<div class="text-slate-500 italic">Ученик ещё не выполнил ни одной проверки. Начни выполнять задания на вкладках 1, 2 и 3!</div>`;
+        } else {
+          logList.innerHTML = appState.logs
+            .map((entry) => {
+              const badge =
+                entry.status === 'успех'
+                  ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-xs">Успех</span>'
+                  : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-xs">Коррекция</span>';
+              return `
+                <div class="flex items-start justify-between gap-2 p-2 rounded-xl bg-white border border-slate-200/80">
+                  <div>
+                    <span class="font-bold text-slate-800">[${entry.time}] ${entry.stage}:</span>
+                    <span class="text-slate-700">${entry.message}</span>
+                  </div>
+                  ${badge}
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        reportModal.classList.remove('hidden');
+        reportModal.classList.add('flex');
+      }
+
+      function closeReportModal() {
+        reportModal.classList.add('hidden');
+        reportModal.classList.remove('flex');
+      }
+
+      document.getElementById('open-report-btn').addEventListener('click', openReportModal);
+      document.getElementById('close-report-btn').addEventListener('click', closeReportModal);
+      document.getElementById('close-report-bottom-btn').addEventListener('click', closeReportModal);
+
+      // Копирование текстового отчёта в буфер обмена (через textarea + execCommand для надёжности в iframe)
+      document.getElementById('copy-report-btn').addEventListener('click', () => {
+        const studentName = document.getElementById('student-name-input').value.trim() || 'Учащийся 3 класса';
+        const tab1Stars = appState.scores.q1 + appState.scores.q2 + appState.scores.q3;
+        const tab2Stars = appState.scores.builderA;
+        const tab3Stars = appState.scores.builderB;
+        const total = tab1Stars + tab2Stars + tab3Stars;
+
+        const reportLines = [
+          `ОТЧЁТ О ВЫПОЛНЕНИИ ЦИФРОВОГО РЕСУРСА «Цифровой город B8»`,
+          `Курс: «Цифровое образование», 3 класс (учебник, стр. 9)`,
+          `Ученик: ${studentName}`,
+          `Итоговый балл: ${total} из 15 звёзд`,
+          `- Этап 1 (Анализ схемы DIVERSE, № 4): ${tab1Stars}/5 звёзд`,
+          `- Этап 2 (Конструктор дерева Диск C:, № 6а): ${tab2Stars}/5 звёзд (проверок: ${appState.attempts.builderA})`,
+          `- Этап 3 (Конструктор дерева Диск D:, № 6б): ${tab3Stars}/5 звёзд (проверок: ${appState.attempts.builderB})`,
+          ``,
+          `Журнал действий и диагностики:`
+        ];
+
+        if (appState.logs.length === 0) {
+          reportLines.push('- Задания ещё не проверялись.');
+        } else {
+          appState.logs.slice().reverse().forEach((l) => {
+            reportLines.push(`[${l.time}] (${l.status}) ${l.stage}: ${l.message}`);
+          });
+        }
+
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = reportLines.join('\n');
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        try {
+          document.execCommand('copy');
+          const msg = document.getElementById('copy-status-msg');
+          msg.classList.remove('hidden');
+          setTimeout(() => msg.classList.add('hidden'), 3000);
+        } catch (err) {
+          // Игнорируем ошибку, если копирование заблокировано
+        }
+        document.body.removeChild(tempTextarea);
+      });
+
+      // Первичная отрисовка
+      renderDiverseTree();
+      updateScoreUI();
+    })();
+  </script>
+</body>
+</html>
